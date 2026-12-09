@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cadit-primary: #004A93;
+  --color-cadit-dark: #00397A;
+  --color-cadit-navy: #212844;
+  --color-cadit-light: #3D7CC9;
+  --color-cadit-gold: #FFD300;
+  --color-cadit-gold-dark: #E0A800;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
