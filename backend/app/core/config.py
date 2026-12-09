@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     app_env: str = "local"
     database_url: str = "sqlite:///./gai_local.db"
     cors_origins: str = "http://localhost:5173"
+    deqar_api_token: str | None = None
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

@@ -1,5 +1,7 @@
 import type {
+  CsvImportResult,
   DashboardSummary,
+  IngestionRunItem,
   OfferingIngestPayload,
   ProgramOffering,
   ProgramSnapshot,
@@ -60,4 +62,20 @@ export const api = {
     ),
 
   listSources: () => request<SourceItem[]>("/sources"),
+
+  listIngestionRuns: () => request<IngestionRunItem[]>("/ingestion/runs"),
+
+  triggerRorEnrichment: () =>
+    request<IngestionRunItem>("/ingestion/ror/enrich", { method: "POST" }),
+
+  triggerPilotAllowlistCrawl: () =>
+    request<IngestionRunItem>("/ingestion/crawl/pilot-allowlist", { method: "POST" }),
+
+  importCsv: (csv_content: string, default_source_code = "manual_curated") =>
+    request<CsvImportResult>("/ingestion/csv", {
+      method: "POST",
+      body: JSON.stringify({ csv_content, default_source_code }),
+    }),
+
+  csvTemplateUrl: `${API_BASE_URL}/ingestion/csv-template`,
 };

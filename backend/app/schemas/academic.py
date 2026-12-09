@@ -141,3 +141,36 @@ class DashboardSummaryOut(BaseModel):
     by_modality: list[DashboardGroupCount]
     by_degree_type: list[DashboardGroupCount]
     by_quality_status: list[DashboardGroupCount]
+
+
+class IngestionRunOut(BaseModel):
+    id: uuid.UUID
+    source_code: str
+    started_at: datetime
+    finished_at: datetime | None
+    status: str
+    records_read: int
+    records_created: int
+    records_updated: int
+    records_skipped_duplicate: int
+    error_summary: str | None
+
+
+class CsvImportRequest(BaseModel):
+    csv_content: str = Field(min_length=10)
+    default_source_code: str = Field(default="manual_curated", min_length=2, max_length=64)
+
+
+class CsvImportErrorOut(BaseModel):
+    row_number: int
+    error: str
+
+
+class CsvImportResultOut(BaseModel):
+    run_id: uuid.UUID
+    status: str
+    records_read: int
+    records_created: int
+    records_updated: int
+    records_skipped_duplicate: int
+    errors: list[CsvImportErrorOut]

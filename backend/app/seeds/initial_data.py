@@ -92,6 +92,24 @@ BASE_SOURCES = [
         "is_enabled_for_automation": False,
         "notes": "Referencia inicial sin API privada. No habilitar automatización sin revisión de ToS o convenio.",
     },
+    {
+        "code": "deqar_api",
+        "name": "DEQAR (European Quality Assurance Register)",
+        "base_url": "https://backend.deqar.eu/webapi/v2/",
+        "source_type": "official",
+        "tos_reviewed": True,
+        "is_enabled_for_automation": True,
+        "notes": "API oficial europea (requiere token institucional gratuito en DEQAR_API_TOKEN).",
+    },
+    {
+        "code": "official_site_crawler",
+        "name": "Crawler Seguro de Sitios Oficiales Universitarios",
+        "base_url": "https://www.uniminuto.edu/",
+        "source_type": "official_first_party",
+        "tos_reviewed": True,
+        "is_enabled_for_automation": True,
+        "notes": "Consulta pasiva HTTPS con verificación de robots.txt, protección SSRF y sin ejecución JS.",
+    },
 ]
 
 

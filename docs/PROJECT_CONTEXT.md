@@ -58,4 +58,6 @@ Extraída en modo solo lectura desde la carpeta institucional de marca (`CADIT-l
 - [x] Esquemas Pydantic, servicio de ingesta/deduplicación e históricos y API REST v1.
 - [x] Frontend Web (identidad CADIT, dashboards web, explorador, comparador y carga curada).
 - [x] Ejecución integrada local (SQLite dual + migraciones + seed + pruebas E2E pasando).
-- [ ] Primer dataset piloto MBA/EMBA (UNIMINUTO + referentes) y conectores autorizados (ROR/OpenAlex/SNIES).
+- [x] Primer dataset piloto MBA/EMBA (UNIMINUTO + referentes) y conectores (ROR API + importador CSV + monitor `ingestion_runs`).
+- [x] Conector oficial DEQAR (Europa) y `OfficialSiteCrawler` seguro (SSRF guard, HTTPS, `robots.txt`, JSON-LD).
+- [ ] Edición curada desde UI, gestión de nuevas disciplinas (*All Masters*) y despliegue en Azure con Entra ID.

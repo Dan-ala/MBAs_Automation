@@ -104,3 +104,26 @@ export interface OfferingIngestPayload {
   source_url: string;
   consulted_at: string;
 }
+
+export interface IngestionRunItem {
+  id: string;
+  source_code: string;
+  started_at: string;
+  finished_at: string | null;
+  status: string;
+  records_read: number;
+  records_created: number;
+  records_updated: number;
+  records_skipped_duplicate: number;
+  error_summary: string | null;
+}
+
+export interface CsvImportResult {
+  run_id: string;
+  status: string;
+  records_read: number;
+  records_created: number;
+  records_updated: number;
+  records_skipped_duplicate: number;
+  errors: { row_number: number; error: string }[];
+}
