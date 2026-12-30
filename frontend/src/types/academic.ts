@@ -22,6 +22,7 @@ export interface ProgramOffering {
   degree_type: string;
   discipline_code: string;
   discipline_name: string;
+  is_active: boolean;
   institution: Institution;
   modality: Modality | null;
   language: string | null;

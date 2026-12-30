@@ -4,7 +4,7 @@ import re
 from typing import Any
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import Text, cast, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import (
@@ -273,6 +273,7 @@ def _to_offering_out(offering: ProgramOffering, source_code_map: dict[uuid.UUID,
         degree_type=program.degree_type,
         discipline_code=discipline.code,
         discipline_name=discipline.name,
+        is_active=program.is_active,
         institution=InstitutionOut.model_validate(institution),
         modality=offering.modality,
         language=offering.language,
@@ -299,6 +300,9 @@ def list_offerings(
     benchmark_role: str | None = None,
     modality: str | None = None,
     search: str | None = None,
+    snies_code: str | None = None,
+    has_snies: bool = False,
+    active_only: bool = True,
     limit: int = 100,
     offset: int = 0,
 ) -> list[ProgramOfferingOut]:
@@ -316,6 +320,8 @@ def list_offerings(
         .limit(limit)
         .offset(offset)
     )
+    if active_only:
+        stmt = stmt.where(Program.is_active.is_(True))
     if discipline_code:
         stmt = stmt.where(Discipline.code == discipline_code)
     if country_code:
@@ -324,13 +330,39 @@ def list_offerings(
         stmt = stmt.where(Institution.benchmark_role == benchmark_role)
     if modality:
         stmt = stmt.where(ProgramOffering.modality == modality)
+    if has_snies:
+        stmt = stmt.where(
+            Institution.snies_code.is_not(None)
+            | cast(ProgramOffering.discipline_attributes, Text).ilike("%snies_program_code%")
+        )
+    if snies_code:
+        snies_pattern = f"%{snies_code.strip()}%"
+        stmt = stmt.where(
+            Institution.snies_code.ilike(snies_pattern)
+            | cast(ProgramOffering.discipline_attributes, Text).ilike(snies_pattern)
+        )
     if search:
         pattern = f"%{search.strip()}%"
         stmt = stmt.where(
-            Program.canonical_name.ilike(pattern) | Institution.canonical_name.ilike(pattern)
+            Program.canonical_name.ilike(pattern)
+            | Institution.canonical_name.ilike(pattern)
+            | Institution.short_name.ilike(pattern)
+            | Institution.snies_code.ilike(pattern)
+            | cast(ProgramOffering.discipline_attributes, Text).ilike(pattern)
         )
 
     offerings = db.scalars(stmt).unique().all()
+    if snies_code:
+        needle = snies_code.strip().lower()
+        offerings = [
+            o
+            for o in offerings
+            if (o.program.institution.snies_code and needle in o.program.institution.snies_code.lower())
+            or (
+                o.discipline_attributes.get("snies_program_code")
+                and needle in str(o.discipline_attributes.get("snies_program_code")).lower()
+            )
+        ]
     sources = {s.id: s.code for s in db.scalars(select(Source)).all()}
     return [_to_offering_out(item, sources) for item in offerings]
 
@@ -377,14 +409,30 @@ def list_offering_snapshots(db: Session, offering_id: uuid.UUID) -> list[Program
 
 
 def get_dashboard_summary(db: Session) -> DashboardSummaryOut:
-    """Compute aggregated metrics for the web benchmarking dashboard."""
-    total_offerings = db.scalar(select(func.count(ProgramOffering.id))) or 0
-    total_institutions = db.scalar(select(func.count(Institution.id))) or 0
+    """Compute aggregated metrics for active offerings on the web benchmarking dashboard."""
+    total_offerings = (
+        db.scalar(
+            select(func.count(ProgramOffering.id))
+            .join(Program, ProgramOffering.program_id == Program.id)
+            .where(Program.is_active.is_(True))
+        )
+        or 0
+    )
+    total_institutions = (
+        db.scalar(
+            select(func.count(func.distinct(Institution.id)))
+            .join(Program, Program.institution_id == Institution.id)
+            .join(ProgramOffering, ProgramOffering.program_id == Program.id)
+            .where(Program.is_active.is_(True))
+        )
+        or 0
+    )
 
     role_rows = db.execute(
         select(Institution.benchmark_role, func.count(ProgramOffering.id))
         .join(Program, Program.institution_id == Institution.id)
         .join(ProgramOffering, ProgramOffering.program_id == Program.id)
+        .where(Program.is_active.is_(True))
         .group_by(Institution.benchmark_role)
     ).all()
     role_counts = {role: count for role, count in role_rows}
@@ -393,12 +441,15 @@ def get_dashboard_summary(db: Session) -> DashboardSummaryOut:
         select(Institution.country_code, func.count(ProgramOffering.id))
         .join(Program, Program.institution_id == Institution.id)
         .join(ProgramOffering, ProgramOffering.program_id == Program.id)
+        .where(Program.is_active.is_(True))
         .group_by(Institution.country_code)
         .order_by(func.count(ProgramOffering.id).desc())
     ).all()
 
     modality_rows = db.execute(
         select(func.coalesce(ProgramOffering.modality, "unknown"), func.count(ProgramOffering.id))
+        .join(Program, ProgramOffering.program_id == Program.id)
+        .where(Program.is_active.is_(True))
         .group_by(func.coalesce(ProgramOffering.modality, "unknown"))
         .order_by(func.count(ProgramOffering.id).desc())
     ).all()
@@ -406,12 +457,15 @@ def get_dashboard_summary(db: Session) -> DashboardSummaryOut:
     degree_rows = db.execute(
         select(Program.degree_type, func.count(ProgramOffering.id))
         .join(ProgramOffering, ProgramOffering.program_id == Program.id)
+        .where(Program.is_active.is_(True))
         .group_by(Program.degree_type)
         .order_by(func.count(ProgramOffering.id).desc())
     ).all()
 
     quality_rows = db.execute(
         select(ProgramOffering.quality_status, func.count(ProgramOffering.id))
+        .join(Program, ProgramOffering.program_id == Program.id)
+        .where(Program.is_active.is_(True))
         .group_by(ProgramOffering.quality_status)
         .order_by(func.count(ProgramOffering.id).desc())
     ).all()

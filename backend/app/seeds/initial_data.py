@@ -22,6 +22,10 @@ BASE_DISCIPLINES = [
             "gmat_required": "boolean|null",
             "target_profile": "string|null",
             "capstone_or_project": "string|null",
+            "university_emphasis": "string|null",
+            "student_orientation": "string|null",
+            "program_focus": "string|null",
+            "country_focus": "string|null",
         },
     },
     {
@@ -33,6 +37,10 @@ BASE_DISCIPLINES = [
             "gmat_required": "boolean|null",
             "executive_format": "string|null",
             "target_profile": "string|null",
+            "university_emphasis": "string|null",
+            "student_orientation": "string|null",
+            "program_focus": "string|null",
+            "country_focus": "string|null",
         },
     },
 ]
@@ -109,6 +117,15 @@ BASE_SOURCES = [
         "tos_reviewed": True,
         "is_enabled_for_automation": True,
         "notes": "Consulta pasiva HTTPS con verificación de robots.txt, protección SSRF y sin ejecución JS.",
+    },
+    {
+        "code": "findmba_ref",
+        "name": "FIND MBA Directory (Referencia Internacional)",
+        "base_url": "https://find-mba.com/",
+        "source_type": "reference_portal",
+        "tos_reviewed": True,
+        "is_enabled_for_automation": False,
+        "notes": "robots.txt Allow:/ (ai-train=no, use=reference). Ingesta controlada para variables Spotlight (matrícula, cohorte, GMAT, salario, acreditaciones).",
     },
 ]
 

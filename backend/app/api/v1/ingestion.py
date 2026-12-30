@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.ingestion.csv_importer import CSV_TEMPLATE_HEADER, import_offerings_from_csv
 from app.ingestion.deqar_connector import sync_deqar_programmes
+from app.ingestion.findmba_connector import sync_findmba_country
 from app.ingestion.official_allowlist import EU_US_MBA_ALLOWLIST
 from app.ingestion.official_site_crawler import crawl_official_targets
 from app.ingestion.ror_connector import enrich_institutions_with_ror
@@ -134,6 +135,23 @@ def trigger_pilot_allowlist_crawl(db: Session = Depends(get_db)) -> IngestionRun
         run = crawl_official_targets(db, EU_US_MBA_ALLOWLIST)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    sources = {s.id: s.code for s in db.scalars(select(Source)).all()}
+    return _run_to_out(run, sources)
+
+
+@router.post("/findmba/sync", response_model=IngestionRunOut)
+def trigger_findmba_sync(
+    country_code: str = Query(default="DE", min_length=2, max_length=2),
+    db: Session = Depends(get_db),
+) -> IngestionRunOut:
+    """Politely sync verified FIND MBA directory profiles for Germany (DE) or France (FR)."""
+    try:
+        run = sync_findmba_country(db, country_code=country_code)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     sources = {s.id: s.code for s in db.scalars(select(Source)).all()}
     return _run_to_out(run, sources)

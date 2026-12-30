@@ -7,8 +7,18 @@
   --color-cadit-light: #3D7CC9;
   --color-cadit-gold: #FFD300;
   --color-cadit-gold-dark: #E0A800;
+  --color-cadit-slate: #4F5670;
+  --color-cadit-line: #D9DEE8;
+  --color-cadit-mist: #CBDAF0;
+  --color-cadit-surface: #F7F9FC;
 }
 
 body {
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: #F7F9FC;
+  color: #212844;
+}
+
+.font-mono-cadit {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }

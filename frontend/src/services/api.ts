@@ -29,6 +29,8 @@ export interface OfferingFilters {
   benchmark_role?: string;
   modality?: string;
   search?: string;
+  snies_code?: string;
+  has_snies?: boolean;
 }
 
 export const api = {
@@ -37,7 +39,9 @@ export const api = {
   listOfferings: (filters: OfferingFilters = {}) => {
     const params = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {
-      if (value) params.set(key, value);
+      if (value !== undefined && value !== "" && value !== false) {
+        params.set(key, String(value));
+      }
     });
     const qs = params.toString();
     return request<ProgramOffering[]>(`/programs/offerings${qs ? `?${qs}` : ""}`);
@@ -67,6 +71,13 @@ export const api = {
 
   triggerRorEnrichment: () =>
     request<IngestionRunItem>("/ingestion/ror/enrich", { method: "POST" }),
+
+  triggerDeqarSync: (query = "MBA", limit = 20) => {
+    const params = new URLSearchParams({ query, limit: String(limit) });
+    return request<IngestionRunItem>(`/ingestion/deqar/sync?${params.toString()}`, {
+      method: "POST",
+    });
+  },
 
   triggerPilotAllowlistCrawl: () =>
     request<IngestionRunItem>("/ingestion/crawl/pilot-allowlist", { method: "POST" }),

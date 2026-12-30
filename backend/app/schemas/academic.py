@@ -79,6 +79,7 @@ class ProgramOfferingOut(BaseModel):
     degree_type: str
     discipline_code: str
     discipline_name: str
+    is_active: bool = True
     institution: InstitutionOut
     modality: str | None
     language: str | None

@@ -13,6 +13,11 @@ Plataforma institucional de Inteligencia Académica Global para la Corporación 
 ## 2. Alcance
 - **Cobertura temática:** Todas las áreas de maestría (*All Masters*).
 - **Fase piloto (punto de partida):** **MBA y Executive MBA**. La arquitectura debe soportar incorporar nuevas disciplinas sin reconstruir la aplicación.
+- **Ejes transversales de análisis estratégico (en todo programa y país):**
+  1. **Énfasis de la universidad** (`university_emphasis`)
+  2. **Orientación al estudiante / perfil de salida** (`student_orientation`)
+  3. **Enfoque de la carrera / programa** (`program_focus`)
+  4. **Enfoque del país del posgrado** (`country_focus`)
 - **Producto:**
   1. Aplicación web interna con **dashboards web integrados**, explorador, comparador y gestión/curación de datos (no se usará Power BI en Fase 1).
   2. Sistema de datos trazable, versionado y validado.

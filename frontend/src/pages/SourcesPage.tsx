@@ -29,6 +29,9 @@ export function SourcesPage() {
   const [crawlLoading, setCrawlLoading] = useState(false);
   const [crawlResult, setCrawlResult] = useState<string | null>(null);
 
+  const [deqarLoading, setDeqarLoading] = useState(false);
+  const [deqarResult, setDeqarResult] = useState<string | null>(null);
+
   const [csvLoading, setCsvLoading] = useState(false);
   const [csvResult, setCsvResult] = useState<CsvImportResult | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
@@ -92,6 +95,22 @@ export function SourcesPage() {
     }
   };
 
+  const handleDeqarSync = async () => {
+    setDeqarLoading(true);
+    setDeqarResult(null);
+    try {
+      const run = await api.triggerDeqarSync("MBA", 20);
+      setDeqarResult(
+        `DEQAR Europa: ${run.records_read} leídas · ${run.records_created} creadas · ${run.records_updated} actualizadas · ${run.records_skipped_duplicate} omitidas.`
+      );
+      loadRuns();
+    } catch (err) {
+      setDeqarResult(`DEQAR pendiente de token / error: ${(err as Error).message}`);
+    } finally {
+      setDeqarLoading(false);
+    }
+  };
+
   const handleCsvUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -147,28 +166,46 @@ export function SourcesPage() {
 
   return (
     <div className="space-y-6">
+      {/* Encabezado CADIT */}
+      <div className="flex items-center gap-4 rounded-2xl border border-[#D9DEE8] bg-white px-5 py-4 shadow-xs">
+        <img
+          src="/assets/cadit-faceta-portatil.svg"
+          alt="Fuentes y Conectores CADIT"
+          className="h-12 w-12 shrink-0"
+        />
+        <div>
+          <h2 className="text-sm font-bold text-[#212844]">
+            Conectores Oficiales, Gobernanza (ToS) e Ingesta Auditada
+          </h2>
+          <p className="text-xs text-[#4F5670]">
+            Cada fuente valida términos de uso y deja registro completo de su corrida en{" "}
+            <span className="font-mono-cadit font-semibold text-[#004A93]">ingestion_runs</span>.
+          </p>
+        </div>
+      </div>
+
       {/* Barra de Ingesta Automatizada y CSV */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="rounded-2xl border border-[#D9DEE8] bg-white p-6 shadow-xs">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-[#212844]">
                 <RefreshCw className="h-5 w-5 text-[#004A93]" />
-                Normalización Global con ROR API
+                Conectores Oficiales (ROR, DEQAR y EU/US)
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Consulta la API abierta CC0 de Research Organization Registry para asignar `ror_id`,
-                ciudad y sitio oficial a instituciones sin duplicar registros.
+              <p className="mt-1 text-xs text-[#4F5670]">
+                Enriquece instituciones con ROR (CC0), rastrea la allowlist oficial EU/US o
+                sincroniza acreditaciones europeas vía DEQAR API v2 (requiere token institucional).
               </p>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               disabled={rorLoading}
               onClick={handleRorEnrich}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#004A93] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#00397A] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#004A93] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#00397A] disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${rorLoading ? "animate-spin" : ""}`} />
               {rorLoading ? "Consultando ROR..." : "Enriquecer Universidades (ROR)"}
@@ -177,20 +214,34 @@ export function SourcesPage() {
               type="button"
               disabled={crawlLoading}
               onClick={handleAllowlistCrawl}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#004A93] bg-white px-4 py-2 text-xs font-bold text-[#004A93] transition hover:bg-slate-50 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#004A93] bg-white px-3.5 py-2 text-xs font-bold text-[#004A93] transition hover:bg-[#F7F9FC] disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${crawlLoading ? "animate-spin" : ""}`} />
               {crawlLoading ? "Rastreando EU/US..." : "Rastrear Allowlist EU & US"}
             </button>
+            <button
+              type="button"
+              disabled={deqarLoading}
+              onClick={handleDeqarSync}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#D9DEE8] bg-[#F7F9FC] px-3.5 py-2 text-xs font-bold text-[#212844] transition hover:border-[#004A93] hover:text-[#004A93] disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${deqarLoading ? "animate-spin" : ""}`} />
+              {deqarLoading ? "Sincronizando DEQAR..." : "Sincronizar DEQAR (Europa)"}
+            </button>
           </div>
           {rorResult && (
-            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-[#00397A]">
+            <p className="mt-3 rounded-xl bg-[#F7F9FC] px-3 py-2 text-xs font-medium text-[#00397A]">
               {rorResult}
             </p>
           )}
           {crawlResult && (
-            <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-[#00397A]">
+            <p className="mt-2 rounded-xl bg-[#F7F9FC] px-3 py-2 text-xs font-medium text-[#00397A]">
               {crawlResult}
+            </p>
+          )}
+          {deqarResult && (
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+              {deqarResult}
             </p>
           )}
         </div>

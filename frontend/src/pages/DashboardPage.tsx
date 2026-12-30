@@ -4,6 +4,7 @@ import {
   Award,
   Building2,
   Clock,
+  Database,
   Globe2,
   GraduationCap,
   ShieldCheck,
@@ -20,6 +21,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { CaditPixelMosaic } from "../components/CaditPixelMosaic";
 import { api } from "../services/api";
 import type { DashboardSummary, ProgramOffering } from "../types/academic";
 
@@ -117,39 +119,93 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       icon: GraduationCap,
       gradient: "from-[#004A93] to-[#00397A] text-white",
       iconBg: "bg-white/15 text-[#FFD300]",
-      subColor: "text-blue-100",
+      subColor: "text-[#CBDAF0]",
     },
     {
       label: "Instituciones",
       value: summary.total_institutions,
       sub: `${summary.by_country.length} países cubiertos`,
       icon: Building2,
-      gradient: "bg-white text-[#212844] border border-slate-200",
+      gradient: "bg-white text-[#212844] border border-[#D9DEE8]",
       iconBg: "bg-[#004A93]/10 text-[#004A93]",
-      subColor: "text-slate-500",
+      subColor: "text-[#4F5670]",
     },
     {
       label: "Oferta UNIMINUTO",
       value: summary.own_offerings,
       sub: "Programas ancla del benchmark",
       icon: ShieldCheck,
-      gradient: "bg-white text-[#212844] border border-slate-200 border-b-4 border-b-[#FFD300]",
+      gradient: "bg-white text-[#212844] border border-[#D9DEE8] border-b-4 border-b-[#FFD300]",
       iconBg: "bg-[#FFD300]/25 text-[#212844]",
-      subColor: "text-slate-500",
+      subColor: "text-[#4F5670]",
     },
     {
       label: "Referentes Externos",
       value: summary.national_competitor_offerings + summary.international_reference_offerings,
       sub: `${summary.national_competitor_offerings} nacionales · ${summary.international_reference_offerings} internacionales`,
       icon: Globe2,
-      gradient: "bg-white text-[#212844] border border-slate-200",
+      gradient: "bg-white text-[#212844] border border-[#D9DEE8]",
       iconBg: "bg-[#3D7CC9]/15 text-[#004A93]",
-      subColor: "text-slate-500",
+      subColor: "text-[#4F5670]",
     },
   ];
 
   return (
     <div className="space-y-6">
+      {/* Banner Ejecutivo CADIT (Manual de Marca) */}
+      <section className="relative overflow-hidden rounded-2xl border border-[#D9DEE8] bg-white px-6 py-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+          <div className="max-w-2xl space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#D9DEE8] bg-[#F7F9FC] px-3 py-1 text-[11px] font-semibold text-[#004A93]">
+              <span className="h-2 w-2 rounded-full bg-[#FFD300]" />
+              Datos que deciden, procesos que transforman · CADIT
+            </div>
+
+            <h2 className="text-2xl font-bold leading-tight tracking-tight text-[#212844] sm:text-3xl">
+              Inteligencia académica,{" "}
+              <span className="text-[#004A93]">benchmarking con evidencia</span>
+            </h2>
+
+            <p className="text-sm leading-relaxed text-[#4F5670]">
+              Comparación trazable de maestrías nacionales e internacionales frente a la oferta
+              de <span className="font-semibold text-[#212844]">UNIMINUTO</span>, con fuentes
+              oficiales verificadas (<span className="font-semibold text-[#004A93]">ROR</span>,{" "}
+              <span className="font-semibold text-[#004A93]">DEQAR</span> y sitios oficiales) e
+              histórico inmutable de cambios.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate("explorer")}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#004A93] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#00397A]"
+              >
+                Explorar oferta MBA / EMBA
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("sources")}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#D9DEE8] bg-[#F7F9FC] px-4 py-2 text-xs font-bold text-[#212844] transition hover:border-[#004A93] hover:text-[#004A93]"
+              >
+                <Database className="h-3.5 w-3.5 text-[#004A93]" />
+                Ver conectores y trazabilidad
+              </button>
+            </div>
+          </div>
+
+          {/* Composición oficial: Búho CADIT sobre mosaico de cuadritos de datos */}
+          <div className="hidden shrink-0 flex-col items-end self-end md:flex">
+            <img
+              src="/assets/cadit-faceta-birrete.svg"
+              alt="Búho CADIT Académico"
+              className="-mb-2 mr-4 h-24 w-auto drop-shadow-xs"
+            />
+            <CaditPixelMosaic variant="hero" />
+          </div>
+        </div>
+      </section>
+
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => {
@@ -158,7 +214,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           return (
             <div
               key={kpi.label}
-              className={`rounded-2xl p-5 shadow-sm transition hover:shadow-md ${
+              className={`rounded-2xl p-5 shadow-xs transition hover:shadow-md ${
                 isHero ? `bg-gradient-to-br ${kpi.gradient}` : kpi.gradient
               }`}
             >
@@ -166,12 +222,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 <div>
                   <span
                     className={`text-xs font-semibold uppercase tracking-wider ${
-                      isHero ? "text-blue-100" : "text-slate-500"
+                      isHero ? "text-[#CBDAF0]" : "text-[#4F5670]"
                     }`}
                   >
                     {kpi.label}
                   </span>
-                  <p className="mt-2 text-3xl font-extrabold tracking-tight">{kpi.value}</p>
+                  <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{kpi.value}</p>
                 </div>
                 <div className={`rounded-xl p-2.5 ${kpi.iconBg}`}>
                   <Icon className="h-5 w-5" />
@@ -184,8 +240,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       </div>
 
       {/* Posicionamiento UNIMINUTO */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="rounded-2xl border border-[#D9DEE8] bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D9DEE8] pb-4">
           <div>
             <span className="inline-block rounded-full bg-[#FFD300]/30 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#212844]">
               Benchmarking Estratégico
@@ -205,40 +261,42 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         </div>
 
         <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <div className="rounded-xl bg-slate-50 p-4">
+          <div className="rounded-xl border border-[#D9DEE8]/70 bg-[#F7F9FC] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase text-[#00397A]">
               <Clock className="h-4 w-4 text-[#004A93]" />
               Duración Promedio
             </div>
             <div className="mt-2 flex items-baseline gap-3">
-              <span className="text-2xl font-bold text-[#212844]">
+              <span className="text-2xl font-bold tabular-nums text-[#212844]">
                 {avgDurationOwn ? `${avgDurationOwn} m` : "N/R"}
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[#4F5670]">
                 UNIMINUTO vs. {avgDurationBench ? `${avgDurationBench} m` : "N/R"} referentes
               </span>
             </div>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-4">
+          <div className="rounded-xl border border-[#D9DEE8]/70 bg-[#F7F9FC] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase text-[#00397A]">
               <Award className="h-4 w-4 text-[#E0A800]" />
               Acreditaciones Internacionales
             </div>
             <div className="mt-2 flex items-baseline gap-3">
-              <span className="text-2xl font-bold text-[#212844]">{accreditedBenchCount}</span>
-              <span className="text-xs text-slate-500">
+              <span className="text-2xl font-bold tabular-nums text-[#212844]">
+                {accreditedBenchCount}
+              </span>
+              <span className="text-xs text-[#4F5670]">
                 referentes con AACSB / AMBA / EQUIS registradas
               </span>
             </div>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-4">
+          <div className="rounded-xl border border-[#D9DEE8]/70 bg-[#F7F9FC] p-4">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase text-[#00397A]">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
               Cobertura de Datos
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            <p className="mt-2 text-xs leading-relaxed text-[#4F5670]">
               Las matrículas no publicadas abiertamente se mantienen como{" "}
               <span className="font-semibold text-[#212844]">No reportado</span> hasta validar
               fuentes oficiales o carga curada.
@@ -250,17 +308,17 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       {/* Gráficas Interactivas */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Países */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#D9DEE8] bg-white p-5 shadow-xs">
           <h3 className="mb-1 text-sm font-bold text-[#212844]">Ofertas por País</h3>
-          <p className="mb-4 text-xs text-slate-500">Cobertura geográfica actual</p>
+          <p className="mb-4 text-xs text-[#4F5670]">Cobertura geográfica actual</p>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={summary.by_country} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D9DEE8" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#212844" }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#64748b" }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4F5670" }} />
                 <Tooltip
-                  contentStyle={{ borderRadius: "10px", border: "1px solid #e2e8f0", fontSize: "12px" }}
+                  contentStyle={{ borderRadius: "10px", border: "1px solid #D9DEE8", fontSize: "12px" }}
                 />
                 <Bar dataKey="count" name="Ofertas" fill="#004A93" radius={[6, 6, 0, 0]} />
               </BarChart>
@@ -269,9 +327,9 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         </div>
 
         {/* Modalidades */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#D9DEE8] bg-white p-5 shadow-xs">
           <h3 className="mb-1 text-sm font-bold text-[#212844]">Distribución por Modalidad</h3>
-          <p className="mb-4 text-xs text-slate-500">Virtual, presencial, híbrida y executive</p>
+          <p className="mb-4 text-xs text-[#4F5670]">Virtual, presencial, híbrida y executive</p>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -288,14 +346,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{ borderRadius: "10px", border: "1px solid #e2e8f0", fontSize: "12px" }}
+                  contentStyle={{ borderRadius: "10px", border: "1px solid #D9DEE8", fontSize: "12px" }}
                 />
               </PieChart>
             </ResponsiveContainer>
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
             {modalityData.map((entry, idx) => (
-              <span key={entry.name} className="inline-flex items-center gap-1.5 text-slate-700">
+              <span key={entry.name} className="inline-flex items-center gap-1.5 text-[#212844]">
                 <span
                   className="h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: CADIT_COLORS[idx % CADIT_COLORS.length] }}
@@ -307,17 +365,17 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         </div>
 
         {/* Calidad */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#D9DEE8] bg-white p-5 shadow-xs">
           <h3 className="mb-1 text-sm font-bold text-[#212844]">Calidad y Completitud</h3>
-          <p className="mb-4 text-xs text-slate-500">Validación estricta sin datos inventados</p>
+          <p className="mb-4 text-xs text-[#4F5670]">Validación estricta sin datos inventados</p>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={qualityData} layout="vertical" margin={{ top: 8, right: 16, left: 10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#64748b" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D9DEE8" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#4F5670" }} />
                 <YAxis type="category" dataKey="name" width={85} tick={{ fontSize: 12, fill: "#212844" }} />
                 <Tooltip
-                  contentStyle={{ borderRadius: "10px", border: "1px solid #e2e8f0", fontSize: "12px" }}
+                  contentStyle={{ borderRadius: "10px", border: "1px solid #D9DEE8", fontSize: "12px" }}
                 />
                 <Bar dataKey="count" name="Ofertas" fill="#3D7CC9" radius={[0, 6, 6, 0]} />
               </BarChart>

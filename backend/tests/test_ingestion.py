@@ -5,6 +5,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base
 from app.ingestion.csv_importer import CSV_TEMPLATE_HEADER, import_offerings_from_csv
 from app.ingestion.deqar_connector import sync_deqar_programmes
+from app.ingestion.findmba_connector import parse_findmba_school_html
 from app.ingestion.official_site_crawler import (
     _extract_program_fields,
     validate_safe_public_https_url,
@@ -85,3 +86,40 @@ def test_deqar_sync_requires_token() -> None:
         seed_initial_data(db)
         with pytest.raises(ValueError, match="DEQAR_API_TOKEN"):
             sync_deqar_programmes(db)
+
+
+def test_findmba_parser_extracts_spotlight_and_currency() -> None:
+    html = """
+    <html>
+      <head>
+        <meta name="description" content="Leading German tech-focused business school." />
+        <script type="application/ld+json">
+          {"@type": "School", "name": "ESMT Berlin", "url": "https://esmt.berlin", "address": {"addressLocality": "Berlin"}}
+        </script>
+      </head>
+      <body>
+        <h2>Program Spotlight: Full-Time MBA</h2>
+        <div>Tuition</div><div><i class="fa fa-eur"></i>51,000</div>
+        <div>Duration</div><div>15</div><div>months</div>
+        <div>Class Size</div><div>37</div>
+        <div>Intake</div><div>January</div>
+        <div>Language</div><div>English</div>
+        <div>Average GMAT</div><div>640</div>
+        <div>Avg. Work Exp.</div><div>7.0 yrs</div>
+        <div>Avg. Salary</div><div><i class="fa fa-eur"></i>83,902</div>
+        <div>International</div><div>Students</div><div>91%</div>
+        <div>Women</div><div>54%</div>
+        <span>AACSB</span><span>AMBA</span><span>EQUIS</span>
+      </body>
+    </html>
+    """
+    parsed = parse_findmba_school_html(html, "https://find-mba.com/schools/europe/germany/esmt", "DE")
+    assert parsed is not None
+    assert parsed["canonical_name"] == "ESMT Berlin"
+    assert str(parsed["tuition_amount"]) == "51000"
+    assert parsed["tuition_currency"] == "EUR"
+    assert str(parsed["duration_months"]) == "15"
+    assert parsed["discipline_attributes"]["average_gmat"] == 640
+    assert parsed["discipline_attributes"]["avg_salary_currency"] == "EUR"
+    assert parsed["discipline_attributes"]["women_pct"] == 54
+    assert parsed["accreditations"] == ["AACSB", "AMBA", "EQUIS"]

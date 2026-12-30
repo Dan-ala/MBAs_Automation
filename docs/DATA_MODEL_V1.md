@@ -60,8 +60,9 @@ Un programa puede tener distintas ofertas (ej. presencial vs. virtual, o distint
 - `tuition_period` (VARCHAR, nullable) — `total_program`, `per_year`, `per_semester`
 - `accreditations` (JSONB, default `[]`) — ej. `["AACSB", "AMBA", "EQUIS", "CNA"]`
 - `specializations` (JSONB, default `[]`) — ej. `["Finanzas", "Analítica de Negocios"]`
-- `discipline_attributes` (JSONB, default `{}`) — atributos propios de la disciplina:
-  - *Ejemplo MBA/EMBA:* `min_experience_years`, `gmat_required`, `target_profile`, `capstone_or_project`.
+- `discipline_attributes` (JSONB, default `{}`) — atributos propios de la disciplina y ejes estratégicos transversales:
+  - *Ejemplo MBA/EMBA:* `min_experience_years`, `gmat_required`, `average_gmat`, `avg_work_experience_years`, `avg_salary_amount`, `class_size`, `intake`, `international_students_pct`, `women_pct`, `snies_program_code`.
+  - *Ejes estratégicos transversales (todos los posgrados):* `university_emphasis` (énfasis de la universidad), `student_orientation` (hacia dónde orienta a los estudiantes), `program_focus` (enfoque de la carrera), `country_focus` (enfoque del país del posgrado).
 - **Trazabilidad del dato vigente:**
   - `primary_source_id` (UUID, FK -> `sources.id`)
   - `source_url` (TEXT, NOT NULL)
