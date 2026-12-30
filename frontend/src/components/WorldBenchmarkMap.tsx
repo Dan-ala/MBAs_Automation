@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import worldGlobeGeo from "../data/worldGlobeGeo.json";
+import { useI18n } from "../i18n/LanguageContext";
 import type { ProgramOffering } from "../types/academic";
 
 interface GlobeCountry {
@@ -85,11 +86,18 @@ const VIEW_CAMERAS: Record<ViewModePreset, AzimuthalCamera> = {
   },
 };
 
-const LENS_OPTIONS: { key: LensMode; label: string }[] = [
-  { key: "country_focus", label: "Red Global & Enfoque" },
-  { key: "tuition", label: "Por Matrícula" },
-  { key: "duration", label: "Por Duración" },
-  { key: "accreditation", label: "Triple Corona & GMAT" },
+const VIEW_CAMERA_LABELS_EN: Record<ViewModePreset, string> = {
+  bogota: "Azimuthal View (Bogotá)",
+  eu: "Focus Europe",
+  na: "Focus North America",
+  co: "Focus Colombia",
+};
+
+const LENS_OPTIONS: { key: LensMode; labelEs: string; labelEn: string }[] = [
+  { key: "country_focus", labelEs: "Red Global & Enfoque", labelEn: "Global Network & Focus" },
+  { key: "tuition", labelEs: "Por Matrícula", labelEn: "By Tuition" },
+  { key: "duration", labelEs: "Por Duración", labelEn: "By Duration" },
+  { key: "accreditation", labelEs: "Triple Corona & GMAT", labelEn: "Triple Crown & GMAT" },
 ];
 
 const COUNTRY_NAMES: Record<string, string> = {
@@ -260,6 +268,14 @@ export function WorldBenchmarkMap({
   hasParentFilters = false,
   onResetParentFilters,
 }: WorldBenchmarkMapProps) {
+  const {
+    lang,
+    tr,
+    labelCountry,
+    labelModality,
+    translateAxis,
+    formatNumber,
+  } = useI18n();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageSize, setStageSize] = useState({ width: 920, height: 560 });
 
@@ -269,6 +285,7 @@ export function WorldBenchmarkMap({
   const [lens, setLens] = useState<LensMode>("country_focus");
   const [activeCountry, setActiveCountry] = useState<string>("");
   const [cardTab, setCardTab] = useState<CardTab>("metrics");
+  const [mobileDeckTab, setMobileDeckTab] = useState<"ref" | "own">("ref");
   const [showAllGallery, setShowAllGallery] = useState(false);
 
   // Clean non-saturated initial state: compact pills by default, expand & drag on demand
@@ -308,6 +325,8 @@ export function WorldBenchmarkMap({
   );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
+  const isCompactMap = stageSize.width < 680;
+
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -315,7 +334,7 @@ export function WorldBenchmarkMap({
       const r = el.getBoundingClientRect();
       if (r.width > 120) {
         const w = Math.round(r.width);
-        const h = r.width < 700 ? 460 : 570;
+        const h = w < 680 ? 350 : 570;
         setStageSize({ width: w, height: h });
         setOwnPos((p) => ({
           x: Math.min(Math.max(12, p.x), Math.max(12, w - 255)),
@@ -556,7 +575,7 @@ export function WorldBenchmarkMap({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#212844]">
             <Globe2 className="h-4 w-4 text-[#004A93]" />
-            Países:
+            {tr("Países:", "Countries:")}
           </span>
           <button
             type="button"
@@ -567,7 +586,7 @@ export function WorldBenchmarkMap({
                 : "border border-[#D9DEE8] bg-[#F7F9FC] text-[#4F5670] hover:border-[#004A93]"
             }`}
           >
-            Todos ({externalOfferings.length})
+            {tr("Todos", "All")} ({externalOfferings.length})
           </button>
           {Array.from(countryStats.entries())
             .filter(([cc]) => cc !== "CO")
@@ -596,7 +615,7 @@ export function WorldBenchmarkMap({
                       : "border border-[#D9DEE8] bg-[#F7F9FC] text-[#4F5670] hover:border-[#004A93]"
                   }`}
                 >
-                  {COUNTRY_NAMES[cc] ?? cc} ({st.count})
+                  {labelCountry(cc)} ({st.count})
                 </button>
               );
             })}
@@ -614,7 +633,7 @@ export function WorldBenchmarkMap({
                   : "bg-[#F7F9FC] text-[#4F5670] hover:text-[#004A93]"
               }`}
             >
-              {opt.label}
+              {lang === "en" ? opt.labelEn : opt.labelEs}
             </button>
           ))}
 
@@ -634,10 +653,10 @@ export function WorldBenchmarkMap({
                 onResetParentFilters?.();
               }}
               className="inline-flex items-center gap-1 rounded-lg border border-[#E11D48]/30 bg-[#FFF1F2] px-2.5 py-1 text-[11px] font-bold text-[#BE123C] transition hover:border-[#E11D48] hover:bg-[#FFE4E6]"
-              title="Limpiar filtros del mapa y del explorador"
+              title={tr("Limpiar filtros del mapa y del explorador", "Clear map and explorer filters")}
             >
               <FilterX className="h-3.5 w-3.5" />
-              Limpiar filtros
+              {tr("Limpiar filtros", "Clear filters")}
             </button>
           )}
         </div>
@@ -833,6 +852,7 @@ export function WorldBenchmarkMap({
               onClick={(e) => {
                 e.stopPropagation();
                 setOwnExpanded((v) => !v);
+                setMobileDeckTab("own");
               }}
             >
               <circle cx={bogotaProj.x} cy={bogotaProj.y} r={14} fill="#FFD300" fillOpacity={0.35} />
@@ -883,9 +903,11 @@ export function WorldBenchmarkMap({
                     if (isOwn) {
                       setActiveOwnId(pin.offering.id);
                       setOwnExpanded(true);
+                      setMobileDeckTab("own");
                     } else {
                       setSelectedRefId(pin.offering.id);
                       setRefExpanded(true);
+                      setMobileDeckTab("ref");
                     }
                     setCardTab("metrics");
                   }}
@@ -907,7 +929,7 @@ export function WorldBenchmarkMap({
           </g>
 
           {/* Línea conectora dinámica hacia la postal derecha cuando está expandida */}
-          {refExpanded && activeRefPin && stageSize.width >= 720 && (
+          {!isCompactMap && refExpanded && activeRefPin && stageSize.width >= 720 && (
             <line
               x1={activeRefPin.x}
               y1={activeRefPin.y - 12}
@@ -922,17 +944,18 @@ export function WorldBenchmarkMap({
         </svg>
 
         {/* Título editorial arriba izquierda */}
-        <div className="pointer-events-none absolute top-4 left-5 max-w-xs">
-          <div className="text-lg font-extrabold tracking-tight text-[#212844] sm:text-xl">
-            UNIMINUTO | <span className="text-[#004A93]">RED GLOBAL</span>
+        <div className="pointer-events-none absolute top-3 left-3.5 max-w-[230px] sm:top-4 sm:left-5 sm:max-w-xs">
+          <div className="text-sm font-extrabold tracking-tight text-[#212844] sm:text-xl">
+            UNIMINUTO | <span className="text-[#004A93]">{tr("RED GLOBAL", "GLOBAL NETWORK")}</span>
           </div>
-          <div className="text-xs font-bold text-[#212844]">
-            {camera.label} · Arrastra para mover el mapa
+          <div className="text-[11px] font-bold text-[#212844] sm:text-xs">
+            {lang === "en" ? VIEW_CAMERA_LABELS_EN[camera.key] : camera.label} ·{" "}
+            {tr("Arrastra para mover el mapa", "Drag to pan map")}
           </div>
         </div>
 
-        {/* UNIMINUTO: Chip minimizado o Postal arrastrable con foto */}
-        {activeOwn &&
+        {/* UNIMINUTO: Solo flotante en escritorio; en móvil vive limpio debajo del mapa */}
+        {!isCompactMap && activeOwn &&
           (!ownExpanded ? (
             <button
               type="button"
@@ -954,7 +977,10 @@ export function WorldBenchmarkMap({
             </button>
           ) : (
             <div
-              style={{ left: `${ownPos.x}px`, top: `${ownPos.y}px` }}
+              style={{
+                left: `${Math.min(ownPos.x, Math.max(8, stageSize.width - 252))}px`,
+                top: `${ownPos.y}px`,
+              }}
               className="absolute z-20 w-60 overflow-hidden rounded-xl border border-[#D9DEE8] bg-white shadow-xl"
             >
               {/* Barra arrastrable y controles minimizar/cerrar */}
@@ -973,7 +999,7 @@ export function WorldBenchmarkMap({
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => setOwnExpanded(false)}
                   className="rounded p-0.5 text-white/80 hover:bg-white/15 hover:text-white"
-                  title="Minimizar tarjeta"
+                  title={tr("Minimizar tarjeta", "Minimize card")}
                 >
                   <Minimize2 className="h-3 w-3" />
                 </button>
@@ -1016,7 +1042,7 @@ export function WorldBenchmarkMap({
                   <span>
                     {activeOwn.duration_months}m ·{" "}
                     {activeOwn.tuition_amount
-                      ? `$${Number(activeOwn.tuition_amount).toLocaleString("es-CO")}`
+                      ? `$${formatNumber(activeOwn.tuition_amount)}`
                       : "N/R"}
                   </span>
                   <button
@@ -1024,15 +1050,15 @@ export function WorldBenchmarkMap({
                     onClick={() => onOpenDetail(activeOwn)}
                     className="font-bold text-[#004A93] hover:underline"
                   >
-                    Ficha →
+                    {tr("Ficha →", "Details →")}
                   </button>
                 </div>
               </div>
             </div>
           ))}
 
-        {/* REFERENTE: Chip minimizado o Postal arrastrable con foto */}
-        {activeRef &&
+        {/* REFERENTE: Solo flotante en escritorio; en móvil vive limpio debajo del mapa */}
+        {!isCompactMap && activeRef &&
           (!refExpanded ? (
             <button
               type="button"
@@ -1056,7 +1082,10 @@ export function WorldBenchmarkMap({
             </button>
           ) : (
             <div
-              style={{ left: `${refPos.x}px`, top: `${refPos.y}px` }}
+              style={{
+                left: `${Math.min(refPos.x, Math.max(8, stageSize.width - 296))}px`,
+                top: `${refPos.y}px`,
+              }}
               className="absolute z-20 w-72 overflow-hidden rounded-2xl border border-[#D9DEE8] bg-white shadow-2xl sm:w-80"
             >
               {/* Barra arrastrable superior */}
@@ -1068,8 +1097,8 @@ export function WorldBenchmarkMap({
               >
                 <span className="inline-flex items-center gap-1.5 text-[#CBDAF0]">
                   <GripHorizontal className="h-3.5 w-3.5 text-[#FFD300]" />
-                  {COUNTRY_NAMES[activeRef.institution.country_code] ?? activeRef.institution.country_code}
-                  {activeRefPin && ` · ${activeRefPin.distKm.toLocaleString("es-CO")} km`}
+                  {labelCountry(activeRef.institution.country_code)}
+                  {activeRefPin && ` · ${formatNumber(activeRefPin.distKm)} km`}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
@@ -1077,7 +1106,7 @@ export function WorldBenchmarkMap({
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => setRefExpanded(false)}
                     className="rounded p-0.5 text-white/80 hover:bg-white/15 hover:text-white"
-                    title="Minimizar tarjeta"
+                    title={tr("Minimizar tarjeta", "Minimize card")}
                   >
                     <Minimize2 className="h-3.5 w-3.5" />
                   </button>
@@ -1086,7 +1115,7 @@ export function WorldBenchmarkMap({
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => setRefExpanded(false)}
                     className="rounded p-0.5 text-white/80 hover:bg-white/15 hover:text-white"
-                    title="Cerrar"
+                    title={tr("Cerrar", "Close")}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1126,7 +1155,7 @@ export function WorldBenchmarkMap({
                       : "text-[#4F5670] hover:text-[#212844]"
                   }`}
                 >
-                  Datos del MBA
+                  {tr("Datos del MBA", "MBA Metrics")}
                 </button>
                 <button
                   type="button"
@@ -1137,7 +1166,7 @@ export function WorldBenchmarkMap({
                       : "text-[#4F5670] hover:text-[#212844]"
                   }`}
                 >
-                  4 Ejes de Enfoque
+                  {tr("4 Ejes de Enfoque", "4 Strategic Axes")}
                 </button>
               </div>
 
@@ -1146,37 +1175,45 @@ export function WorldBenchmarkMap({
                   <div className="space-y-2">
                     <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F7F9FC] p-2">
                       <div>
-                        <span className="text-[10px] text-[#4F5670]">Matrícula</span>
+                        <span className="text-[10px] text-[#4F5670]">
+                          {tr("Matrícula", "Tuition")}
+                        </span>
                         <p className="flex items-center gap-0.5 font-bold text-[#212844]">
                           <DollarSign className="h-3 w-3 text-[#004A93]" />
                           {activeRef.tuition_amount !== null
-                            ? `${Number(activeRef.tuition_amount).toLocaleString("es-CO")} ${activeRef.tuition_currency}`
+                            ? `${formatNumber(activeRef.tuition_amount)} ${activeRef.tuition_currency}`
                             : "N/R"}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#4F5670]">Duración</span>
+                        <span className="text-[10px] text-[#4F5670]">
+                          {tr("Duración", "Duration")}
+                        </span>
                         <p className="flex items-center gap-1 font-bold text-[#212844]">
                           <Clock className="h-3 w-3 text-[#004A93]" />
-                          {activeRef.duration_months ? `${activeRef.duration_months} meses` : "N/R"}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-[#4F5670]">Modalidad</span>
-                        <p className="font-bold text-[#212844]">
-                          {activeRef.modality
-                            ? MODALITY_LABELS[activeRef.modality] ?? activeRef.modality
+                          {activeRef.duration_months
+                            ? `${activeRef.duration_months} ${tr("meses", "months")}`
                             : "N/R"}
                         </p>
                       </div>
                       <div>
-                        <span className="text-[10px] text-[#4F5670]">GMAT / Salario</span>
+                        <span className="text-[10px] text-[#4F5670]">
+                          {tr("Modalidad", "Modality")}
+                        </span>
+                        <p className="font-bold text-[#212844]">
+                          {activeRef.modality ? labelModality(activeRef.modality) : "N/R"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#4F5670]">
+                          {tr("GMAT / Salario", "GMAT / Salary")}
+                        </span>
                         <p className="flex items-center gap-1 font-bold text-[#212844]">
                           <TrendingUp className="h-3 w-3 text-emerald-600" />
                           {refAttrs.average_gmat
                             ? `GMAT ${String(refAttrs.average_gmat)}`
                             : refAttrs.avg_salary_amount
-                              ? `${Number(refAttrs.avg_salary_amount).toLocaleString("es-CO")} ${String(refAttrs.avg_salary_currency || "")}`
+                              ? `${formatNumber(String(refAttrs.avg_salary_amount))} ${String(refAttrs.avg_salary_currency || "")}`
                               : refAttrs.snies_program_code
                                 ? `SNIES ${String(refAttrs.snies_program_code)}`
                                 : "N/R"}
@@ -1202,26 +1239,45 @@ export function WorldBenchmarkMap({
                   <div className="max-h-32 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
                     {Boolean(refAttrs.university_emphasis) && (
                       <div>
-                        <span className="font-bold text-[#004A93]">Énfasis uni:</span>{" "}
-                        <span className="text-[#212844]">{String(refAttrs.university_emphasis)}</span>
+                        <span className="font-bold text-[#004A93]">
+                          {tr("Énfasis uni:", "University:")}
+                        </span>{" "}
+                        <span className="text-[#212844]">
+                          {translateAxis(String(refAttrs.university_emphasis))}
+                        </span>
                       </div>
                     )}
                     {Boolean(refAttrs.student_orientation) && (
                       <div>
-                        <span className="font-bold text-[#004A93]">Orientación:</span>{" "}
-                        <span className="text-[#212844]">{String(refAttrs.student_orientation)}</span>
+                        <span className="font-bold text-[#004A93]">
+                          {tr("Orientación:", "Student focus:")}
+                        </span>{" "}
+                        <span className="text-[#212844]">
+                          {translateAxis(String(refAttrs.student_orientation))}
+                        </span>
                       </div>
                     )}
                     {Boolean(refAttrs.program_focus) && (
                       <div>
-                        <span className="font-bold text-[#004A93]">Carrera:</span>{" "}
-                        <span className="text-[#212844]">{String(refAttrs.program_focus)}</span>
+                        <span className="font-bold text-[#004A93]">
+                          {tr("Carrera:", "Curriculum:")}
+                        </span>{" "}
+                        <span className="text-[#212844]">
+                          {translateAxis(String(refAttrs.program_focus))}
+                        </span>
                       </div>
                     )}
                     {Boolean(refAttrs.country_focus) && (
                       <div>
-                        <span className="font-bold text-[#004A93]">País:</span>{" "}
-                        <span className="text-[#212844]">{String(refAttrs.country_focus)}</span>
+                        <span className="font-bold text-[#004A93]">
+                          {tr("País:", "Country:")}
+                        </span>{" "}
+                        <span className="text-[#212844]">
+                          {translateAxis(
+                            String(refAttrs.country_focus),
+                            activeRef.institution.country_code
+                          )}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -1238,7 +1294,9 @@ export function WorldBenchmarkMap({
                     }`}
                   >
                     <Scale className="h-3 w-3" />
-                    {selectedIds.includes(activeRef.id) ? "En comparador" : "Comparar"}
+                    {selectedIds.includes(activeRef.id)
+                      ? tr("En comparador", "Selected")
+                      : tr("Comparar", "Compare")}
                   </button>
 
                   <div className="flex items-center gap-1.5">
@@ -1247,7 +1305,7 @@ export function WorldBenchmarkMap({
                       target="_blank"
                       rel="noreferrer"
                       className="rounded-lg border border-[#D9DEE8] p-1.5 text-[#004A93] hover:bg-[#F7F9FC]"
-                      title="Fuente oficial"
+                      title={tr("Fuente oficial", "Official source")}
                     >
                       <ExternalLink className="h-3 w-3" />
                     </a>
@@ -1257,7 +1315,7 @@ export function WorldBenchmarkMap({
                       className="inline-flex items-center gap-1 rounded-lg bg-[#004A93] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#00397A]"
                     >
                       <History className="h-3 w-3" />
-                      Ver ficha
+                      {tr("Ver ficha", "View details")}
                     </button>
                   </div>
                 </div>
@@ -1279,85 +1337,387 @@ export function WorldBenchmarkMap({
             </div>
             <div className="font-semibold text-[#212844]">{hoveredPin.offering.program_name}</div>
             <div className="mt-0.5 text-[11px] text-[#4F5670]">
-              {hoveredPin.distKm.toLocaleString("es-CO")} km de Bogotá ·{" "}
+              {formatNumber(hoveredPin.distKm)} {tr("km de Bogotá", "km from Bogotá")} ·{" "}
               {hoveredPin.offering.duration_months ? `${hoveredPin.offering.duration_months}m` : "N/R"}
             </div>
           </div>
         )}
 
-        {/* Controles abajo derecha */}
-        <div className="absolute right-4 bottom-4 z-20 flex flex-col gap-1.5 rounded-xl border border-[#D9DEE8] bg-white/95 p-2 text-[11px] font-semibold text-[#212844] shadow-md backdrop-blur-xs">
-          <button
-            type="button"
-            onClick={() => {
-              resetCameraTo("bogota");
-              setActiveCountry("");
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition ${
-              viewPreset === "bogota"
-                ? "bg-[#FFD300] font-bold text-[#212844]"
-                : "hover:bg-[#F0F6FE]"
-            }`}
-          >
-            <Crosshair className="h-3.5 w-3.5 text-[#004A93]" />
-            Centrar en Bogotá
-          </button>
-          <button
-            type="button"
-            onClick={() => resetCameraTo("eu")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition ${
-              viewPreset === "eu" ? "bg-[#004A93] text-white" : "hover:bg-[#F0F6FE]"
-            }`}
-          >
-            <Compass className="h-3.5 w-3.5" />
-            Enfocar Europa
-          </button>
-          <button
-            type="button"
-            onClick={() => resetCameraTo("na")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition ${
-              viewPreset === "na" ? "bg-[#004A93] text-white" : "hover:bg-[#F0F6FE]"
-            }`}
-          >
-            <MapPin className="h-3.5 w-3.5" />
-            Enfocar Norteamérica
-          </button>
-          <div className="flex items-center gap-1 border-t border-[#D9DEE8] pt-1">
+        {/* Controles abajo derecha (compactos en celular, completos en escritorio) */}
+        {isCompactMap ? (
+          <div className="absolute right-2.5 bottom-2.5 z-20 flex items-center gap-1 rounded-xl border border-[#D9DEE8] bg-white/95 p-1 text-[10px] font-bold text-[#212844] shadow-md backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => {
+                resetCameraTo("bogota");
+                setActiveCountry("");
+              }}
+              className={`rounded-lg px-2 py-1 transition ${
+                viewPreset === "bogota" ? "bg-[#FFD300] text-[#212844]" : "hover:bg-[#F0F6FE]"
+              }`}
+              title={tr("Centrar en Bogotá", "Center on Bogotá")}
+            >
+              BOG
+            </button>
+            <button
+              type="button"
+              onClick={() => resetCameraTo("eu")}
+              className={`rounded-lg px-2 py-1 transition ${
+                viewPreset === "eu" ? "bg-[#004A93] text-white" : "hover:bg-[#F0F6FE]"
+              }`}
+              title={tr("Enfocar Europa", "Focus Europe")}
+            >
+              EU
+            </button>
+            <button
+              type="button"
+              onClick={() => resetCameraTo("na")}
+              className={`rounded-lg px-2 py-1 transition ${
+                viewPreset === "na" ? "bg-[#004A93] text-white" : "hover:bg-[#F0F6FE]"
+              }`}
+              title={tr("Enfocar Norteamérica", "Focus North America")}
+            >
+              NA
+            </button>
+            <span className="h-4 w-px bg-[#D9DEE8]" />
             <button
               type="button"
               onClick={() => setZoomMult((z) => Math.min(2.8, Number((z + 0.35).toFixed(2))))}
-              className="flex flex-1 items-center justify-center rounded-lg bg-[#F7F9FC] py-1 hover:bg-[#EEF4FB]"
-              title="Acercar"
+              className="rounded-lg bg-[#F7F9FC] p-1 text-[#004A93]"
+              title={tr("Acercar", "Zoom in")}
             >
-              <Plus className="h-3.5 w-3.5 text-[#004A93]" />
+              <Plus className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setZoomMult((z) => Math.max(0.85, Number((z - 0.35).toFixed(2))))}
-              className="flex flex-1 items-center justify-center rounded-lg bg-[#F7F9FC] py-1 hover:bg-[#EEF4FB]"
-              title="Alejar"
+              className="rounded-lg bg-[#F7F9FC] p-1 text-[#004A93]"
+              title={tr("Alejar", "Zoom out")}
             >
-              <Minus className="h-3.5 w-3.5 text-[#004A93]" />
+              <Minus className="h-3.5 w-3.5" />
             </button>
           </div>
-        </div>
+        ) : (
+          <div className="absolute right-4 bottom-4 z-20 flex flex-col gap-1.5 rounded-xl border border-[#D9DEE8] bg-white/95 p-2 text-[11px] font-semibold text-[#212844] shadow-md backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => {
+                resetCameraTo("bogota");
+                setActiveCountry("");
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition ${
+                viewPreset === "bogota"
+                  ? "bg-[#FFD300] font-bold text-[#212844]"
+                  : "hover:bg-[#F0F6FE]"
+              }`}
+            >
+              <Crosshair className="h-3.5 w-3.5 text-[#004A93]" />
+              {tr("Centrar en Bogotá", "Center on Bogotá")}
+            </button>
+            <button
+              type="button"
+              onClick={() => resetCameraTo("eu")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition ${
+                viewPreset === "eu" ? "bg-[#004A93] text-white" : "hover:bg-[#F0F6FE]"
+              }`}
+            >
+              <Compass className="h-3.5 w-3.5" />
+              {tr("Enfocar Europa", "Focus Europe")}
+            </button>
+            <button
+              type="button"
+              onClick={() => resetCameraTo("na")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition ${
+                viewPreset === "na" ? "bg-[#004A93] text-white" : "hover:bg-[#F0F6FE]"
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              {tr("Enfocar Norteamérica", "Focus North America")}
+            </button>
+            <div className="flex items-center gap-1 border-t border-[#D9DEE8] pt-1">
+              <button
+                type="button"
+                onClick={() => setZoomMult((z) => Math.min(2.8, Number((z + 0.35).toFixed(2))))}
+                className="flex flex-1 items-center justify-center rounded-lg bg-[#F7F9FC] py-1 hover:bg-[#EEF4FB]"
+                title={tr("Acercar", "Zoom in")}
+              >
+                <Plus className="h-3.5 w-3.5 text-[#004A93]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomMult((z) => Math.max(0.85, Number((z - 0.35).toFixed(2))))}
+                className="flex flex-1 items-center justify-center rounded-lg bg-[#F7F9FC] py-1 hover:bg-[#EEF4FB]"
+                title={tr("Alejar", "Zoom out")}
+              >
+                <Minus className="h-3.5 w-3.5 text-[#004A93]" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Leyenda inferior centrada */}
         <div className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 items-center gap-4 rounded-full border border-[#D9DEE8] bg-white/95 px-4 py-1.5 text-[11px] font-medium text-[#4F5670] shadow-sm backdrop-blur-xs lg:flex">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#212844]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#FFD300] ring-1 ring-[#B89500]" />
-            UNIMINUTO (Centro)
+            {tr("UNIMINUTO (Centro)", "UNIMINUTO (Center)")}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#3D7CC9]" />
-            Nacional
+            {tr("Nacional", "National")}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#1E3A6D]" />
-            Internacional
+            {tr("Internacional", "International")}
           </span>
         </div>
       </div>
+
+      {/* Panel dedicado en celular debajo del mapa (sin solaparse nunca) */}
+      {isCompactMap && (activeRef || activeOwn) && (
+        <div className="overflow-hidden rounded-2xl border border-[#D9DEE8] bg-white shadow-sm">
+          {/* Selector entre Referente y UNIMINUTO */}
+          <div className="flex items-center justify-between gap-2 border-b border-[#D9DEE8] bg-[#F7F9FC] p-2">
+            <div className="flex flex-1 gap-1.5">
+              {activeRef && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDeckTab("ref");
+                    setRefExpanded(true);
+                  }}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${
+                    mobileDeckTab === "ref" && refExpanded
+                      ? "bg-[#004A93] text-white shadow-2xs"
+                      : "bg-white text-[#212844] ring-1 ring-[#D9DEE8]"
+                  }`}
+                >
+                  <span className="truncate">{shortSchoolLabel(activeRef)}</span>
+                  <span className="opacity-75">({activeRef.institution.country_code})</span>
+                </button>
+              )}
+              {activeOwn && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDeckTab("own");
+                    setOwnExpanded(true);
+                  }}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${
+                    mobileDeckTab === "own" && ownExpanded
+                      ? "bg-[#FFD300] text-[#212844] shadow-2xs"
+                      : "bg-white text-[#212844] ring-1 ring-[#D9DEE8]"
+                  }`}
+                >
+                  <span>UNIMINUTO (0 km)</span>
+                </button>
+              )}
+            </div>
+
+            {((mobileDeckTab === "ref" && refExpanded) ||
+              (mobileDeckTab === "own" && ownExpanded)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (mobileDeckTab === "ref") setRefExpanded(false);
+                  else setOwnExpanded(false);
+                }}
+                className="rounded-lg p-1.5 text-[#4F5670] hover:bg-slate-200/70"
+                title={tr("Ocultar detalle", "Hide detail")}
+              >
+                <Minimize2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Tarjeta móvil del Referente */}
+          {mobileDeckTab === "ref" && refExpanded && activeRef && (
+            <div>
+              <div className="relative h-28 w-full bg-gradient-to-r from-[#212844] to-[#004A93]">
+                {refCampusImg && (
+                  <img
+                    src={refCampusImg}
+                    alt={activeRef.institution.canonical_name}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/85 via-[#0F172A]/20 to-transparent" />
+                <div className="absolute right-3 bottom-2.5 left-3 text-white">
+                  <div className="text-[11px] font-semibold text-[#FFD300]">
+                    {activeRef.institution.canonical_name} · {labelCountry(activeRef.institution.country_code)}
+                    {activeRefPin ? ` · ${formatNumber(activeRefPin.distKm)} km` : ""}
+                  </div>
+                  <div className="text-sm font-bold leading-snug">{activeRef.program_name}</div>
+                </div>
+              </div>
+
+              <div className="flex border-b border-[#D9DEE8] bg-[#F7F9FC] text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setCardTab("metrics")}
+                  className={`flex-1 py-2 transition ${
+                    cardTab === "metrics"
+                      ? "border-b-2 border-[#004A93] bg-white text-[#004A93]"
+                      : "text-[#4F5670]"
+                  }`}
+                >
+                  {tr("Datos del MBA", "MBA Metrics")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCardTab("focus")}
+                  className={`flex-1 py-2 transition ${
+                    cardTab === "focus"
+                      ? "border-b-2 border-[#004A93] bg-white text-[#004A93]"
+                      : "text-[#4F5670]"
+                  }`}
+                >
+                  {tr("4 Ejes de Enfoque", "4 Strategic Axes")}
+                </button>
+              </div>
+
+              <div className="p-3.5 text-xs">
+                {cardTab === "metrics" ? (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#F7F9FC] p-3">
+                      <div>
+                        <span className="text-[10px] text-[#4F5670]">{tr("Matrícula", "Tuition")}</span>
+                        <p className="font-bold text-[#212844]">
+                          {activeRef.tuition_amount !== null
+                            ? `${formatNumber(activeRef.tuition_amount)} ${activeRef.tuition_currency}`
+                            : "N/R"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#4F5670]">{tr("Duración", "Duration")}</span>
+                        <p className="font-bold text-[#212844]">
+                          {activeRef.duration_months
+                            ? `${activeRef.duration_months} ${tr("meses", "months")}`
+                            : "N/R"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#4F5670]">{tr("Modalidad", "Modality")}</span>
+                        <p className="font-bold text-[#212844]">
+                          {activeRef.modality ? labelModality(activeRef.modality) : "N/R"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#4F5670]">{tr("GMAT / Salario", "GMAT / Salary")}</span>
+                        <p className="font-bold text-[#212844]">
+                          {refAttrs.average_gmat
+                            ? `GMAT ${String(refAttrs.average_gmat)}`
+                            : refAttrs.avg_salary_amount
+                              ? `${formatNumber(String(refAttrs.avg_salary_amount))} ${String(refAttrs.avg_salary_currency || "")}`
+                              : "N/R"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {activeRef.accreditations.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeRef.accreditations.map((acc) => (
+                          <span
+                            key={acc}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#FFD300]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#212844]"
+                          >
+                            <Award className="h-2.5 w-2.5 text-[#E0A800]" />
+                            {acc}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2 text-xs">
+                    {Boolean(refAttrs.university_emphasis) && (
+                      <div>
+                        <span className="font-bold text-[#004A93]">{tr("Énfasis:", "University:")}</span>{" "}
+                        {translateAxis(String(refAttrs.university_emphasis))}
+                      </div>
+                    )}
+                    {Boolean(refAttrs.program_focus) && (
+                      <div>
+                        <span className="font-bold text-[#004A93]">{tr("Carrera:", "Curriculum:")}</span>{" "}
+                        {translateAxis(String(refAttrs.program_focus))}
+                      </div>
+                    )}
+                    {Boolean(refAttrs.country_focus) && (
+                      <div>
+                        <span className="font-bold text-[#004A93]">{tr("País:", "Country:")}</span>{" "}
+                        {translateAxis(String(refAttrs.country_focus), activeRef.institution.country_code)}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#D9DEE8] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => onToggleCompare(activeRef.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${
+                      selectedIds.includes(activeRef.id)
+                        ? "bg-[#FFD300] text-[#212844]"
+                        : "border border-[#D9DEE8] bg-[#F7F9FC] text-[#004A93]"
+                    }`}
+                  >
+                    <Scale className="h-3.5 w-3.5" />
+                    {selectedIds.includes(activeRef.id)
+                      ? tr("En comparador", "Selected")
+                      : tr("Comparar", "Compare")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenDetail(activeRef)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#004A93] px-3.5 py-2 text-xs font-bold text-white"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    {tr("Ver ficha completa", "Full details")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tarjeta móvil de UNIMINUTO */}
+          {mobileDeckTab === "own" && ownExpanded && activeOwn && (
+            <div className="p-3.5 text-xs">
+              <div className="flex flex-wrap gap-1.5">
+                {ownOfferings.map((own) => (
+                  <button
+                    key={own.id}
+                    type="button"
+                    onClick={() => setActiveOwnId(own.id)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                      activeOwn.id === own.id
+                        ? "bg-[#004A93] text-white"
+                        : "bg-[#F7F9FC] text-[#4F5670]"
+                    }`}
+                  >
+                    SNIES {String(own.discipline_attributes?.snies_program_code || "MBA")}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2.5 text-sm font-bold text-[#212844]">{activeOwn.program_name}</div>
+              <div className="mt-1 flex items-center justify-between text-xs text-[#4F5670]">
+                <span>
+                  {activeOwn.duration_months} {tr("meses", "months")} ·{" "}
+                  {activeOwn.tuition_amount ? `$${formatNumber(activeOwn.tuition_amount)} COP` : "N/R"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onOpenDetail(activeOwn)}
+                  className="font-bold text-[#004A93] hover:underline"
+                >
+                  {tr("Ver ficha →", "Details →")}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Galería inferior de Universidades */}
       <div className="rounded-2xl border border-[#D9DEE8] bg-white p-4 shadow-xs">
@@ -1365,8 +1725,9 @@ export function WorldBenchmarkMap({
           <div className="flex items-center gap-2 text-xs font-bold text-[#212844]">
             <Sparkles className="h-4 w-4 text-[#004A93]" />
             <span>
-              Red de Referentes ({listOfferings.length} programas
-              {activeCountry ? ` en ${COUNTRY_NAMES[activeCountry] ?? activeCountry}` : ""})
+              {tr("Red de Referentes", "Benchmark Network")} ({listOfferings.length}{" "}
+              {tr("programas", "programs")}
+              {activeCountry ? ` ${tr("en", "in")} ${labelCountry(activeCountry)}` : ""})
             </span>
           </div>
           <button
@@ -1375,8 +1736,11 @@ export function WorldBenchmarkMap({
             className="text-[11px] font-semibold text-[#004A93] hover:underline"
           >
             {activeCountry || showAllGallery
-              ? "Haz clic en una escuela para abrir su postal en el mapa"
-              : `Ver todas (${listOfferings.length}) →`}
+              ? tr(
+                  "Haz clic en una escuela para abrir su postal en el mapa",
+                  "Click any school to open its card on the map"
+                )
+              : `${tr("Ver todas", "View all")} (${listOfferings.length}) →`}
           </button>
         </div>
 
@@ -1396,6 +1760,7 @@ export function WorldBenchmarkMap({
                 onClick={() => {
                   setSelectedRefId(o.id);
                   setRefExpanded(true);
+                  setMobileDeckTab("ref");
                   setCardTab("metrics");
                 }}
                 className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left text-xs transition ${
@@ -1424,12 +1789,12 @@ export function WorldBenchmarkMap({
                   <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold text-[#004A93]">
                     <span>{o.institution.country_code}</span>
                     <span>·</span>
-                    <span>{km.toLocaleString("es-CO")} km</span>
+                    <span>{formatNumber(km)} km</span>
                     {o.tuition_amount !== null && (
                       <>
                         <span>·</span>
                         <span>
-                          {Number(o.tuition_amount).toLocaleString("es-CO")} {o.tuition_currency}
+                          {formatNumber(o.tuition_amount)} {o.tuition_currency}
                         </span>
                       </>
                     )}

@@ -9,6 +9,7 @@ import {
   PlusCircle,
   RefreshCw,
 } from "lucide-react";
+import { useI18n } from "../i18n/LanguageContext";
 import { api } from "../services/api";
 import type {
   BenchmarkRole,
@@ -19,6 +20,7 @@ import type {
 } from "../types/academic";
 
 export function SourcesPage() {
+  const { tr, formatDate } = useI18n();
   const [sources, setSources] = useState<SourceItem[]>([]);
   const [runs, setRuns] = useState<IngestionRunItem[]>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -69,7 +71,10 @@ export function SourcesPage() {
     try {
       const run = await api.triggerRorEnrichment();
       setRorResult(
-        `ROR completado: ${run.records_updated} actualizadas, ${run.records_skipped_duplicate} sin coincidencia/omitidas.`
+        tr(
+          `ROR completado: ${run.records_updated} actualizadas, ${run.records_skipped_duplicate} sin coincidencia/omitidas.`,
+          `ROR completed: ${run.records_updated} updated, ${run.records_skipped_duplicate} unmatched/skipped.`
+        )
       );
       loadRuns();
     } catch (err) {
@@ -85,7 +90,10 @@ export function SourcesPage() {
     try {
       const run = await api.triggerPilotAllowlistCrawl();
       setCrawlResult(
-        `Allowlist EU/US: ${run.records_read} leídas · ${run.records_created} creadas · ${run.records_updated} actualizadas · ${run.records_skipped_duplicate} omitidas.`
+        tr(
+          `Allowlist EU/US: ${run.records_read} leídas · ${run.records_created} creadas · ${run.records_updated} actualizadas · ${run.records_skipped_duplicate} omitidas.`,
+          `EU/US Allowlist: ${run.records_read} read · ${run.records_created} created · ${run.records_updated} updated · ${run.records_skipped_duplicate} skipped.`
+        )
       );
       loadRuns();
     } catch (err) {
@@ -101,11 +109,19 @@ export function SourcesPage() {
     try {
       const run = await api.triggerDeqarSync("MBA", 20);
       setDeqarResult(
-        `DEQAR Europa: ${run.records_read} leídas · ${run.records_created} creadas · ${run.records_updated} actualizadas · ${run.records_skipped_duplicate} omitidas.`
+        tr(
+          `DEQAR Europa: ${run.records_read} leídas · ${run.records_created} creadas · ${run.records_updated} actualizadas · ${run.records_skipped_duplicate} omitidas.`,
+          `DEQAR Europe: ${run.records_read} read · ${run.records_created} created · ${run.records_updated} updated · ${run.records_skipped_duplicate} skipped.`
+        )
       );
       loadRuns();
     } catch (err) {
-      setDeqarResult(`DEQAR pendiente de token / error: ${(err as Error).message}`);
+      setDeqarResult(
+        tr(
+          `DEQAR pendiente de token / error: ${(err as Error).message}`,
+          `DEQAR pending token / error: ${(err as Error).message}`
+        )
+      );
     } finally {
       setDeqarLoading(false);
     }
@@ -156,7 +172,12 @@ export function SourcesPage() {
         source_url: sourceUrl,
         consulted_at: new Date().toISOString(),
       });
-      setStatusMsg(`Registro guardado (${res.action} · calidad: ${res.quality_status}).`);
+      setStatusMsg(
+        tr(
+          `Registro guardado (${res.action} · calidad: ${res.quality_status}).`,
+          `Record saved (${res.action} · quality: ${res.quality_status}).`
+        )
+      );
       setProgramName("");
       setSourceUrl("");
     } catch (err) {
@@ -175,10 +196,16 @@ export function SourcesPage() {
         />
         <div>
           <h2 className="text-sm font-bold text-[#212844]">
-            Conectores Oficiales, Gobernanza (ToS) e Ingesta Auditada
+            {tr(
+              "Conectores Oficiales, Gobernanza (ToS) e Ingesta Auditada",
+              "Official Connectors, Governance (ToS) & Audited Ingestion"
+            )}
           </h2>
           <p className="text-xs text-[#4F5670]">
-            Cada fuente valida términos de uso y deja registro completo de su corrida en{" "}
+            {tr(
+              "Cada fuente valida términos de uso y deja registro completo de su corrida en ",
+              "Every source validates Terms of Service and logs a full audit trail in "
+            )}
             <span className="font-mono-cadit font-semibold text-[#004A93]">ingestion_runs</span>.
           </p>
         </div>
@@ -191,11 +218,16 @@ export function SourcesPage() {
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-[#212844]">
                 <RefreshCw className="h-5 w-5 text-[#004A93]" />
-                Conectores Oficiales (ROR, DEQAR y EU/US)
+                {tr(
+                  "Conectores Oficiales (ROR, DEQAR y EU/US)",
+                  "Official Connectors (ROR, DEQAR & EU/US)"
+                )}
               </h2>
               <p className="mt-1 text-xs text-[#4F5670]">
-                Enriquece instituciones con ROR (CC0), rastrea la allowlist oficial EU/US o
-                sincroniza acreditaciones europeas vía DEQAR API v2 (requiere token institucional).
+                {tr(
+                  "Enriquece instituciones con ROR (CC0), rastrea la allowlist oficial EU/US o sincroniza acreditaciones europeas vía DEQAR API v2 (requiere token institucional).",
+                  "Enrich institutions via ROR (CC0), crawl the official EU/US allowlist, or sync European accreditations via DEQAR API v2 (institutional token required)."
+                )}
               </p>
             </div>
           </div>
@@ -208,7 +240,9 @@ export function SourcesPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-[#004A93] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#00397A] disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${rorLoading ? "animate-spin" : ""}`} />
-              {rorLoading ? "Consultando ROR..." : "Enriquecer Universidades (ROR)"}
+              {rorLoading
+                ? tr("Consultando ROR...", "Querying ROR...")
+                : tr("Enriquecer Universidades (ROR)", "Enrich Universities (ROR)")}
             </button>
             <button
               type="button"
@@ -217,7 +251,9 @@ export function SourcesPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-[#004A93] bg-white px-3.5 py-2 text-xs font-bold text-[#004A93] transition hover:bg-[#F7F9FC] disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${crawlLoading ? "animate-spin" : ""}`} />
-              {crawlLoading ? "Rastreando EU/US..." : "Rastrear Allowlist EU & US"}
+              {crawlLoading
+                ? tr("Rastreando EU/US...", "Crawling EU/US...")
+                : tr("Rastrear Allowlist EU & US", "Crawl EU & US Allowlist")}
             </button>
             <button
               type="button"
@@ -226,7 +262,9 @@ export function SourcesPage() {
               className="inline-flex items-center gap-2 rounded-xl border border-[#D9DEE8] bg-[#F7F9FC] px-3.5 py-2 text-xs font-bold text-[#212844] transition hover:border-[#004A93] hover:text-[#004A93] disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${deqarLoading ? "animate-spin" : ""}`} />
-              {deqarLoading ? "Sincronizando DEQAR..." : "Sincronizar DEQAR (Europa)"}
+              {deqarLoading
+                ? tr("Sincronizando DEQAR...", "Syncing DEQAR...")
+                : tr("Sincronizar DEQAR (Europa)", "Sync DEQAR (Europe)")}
             </button>
           </div>
           {rorResult && (
@@ -251,11 +289,13 @@ export function SourcesPage() {
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-[#212844]">
                 <FileSpreadsheet className="h-5 w-5 text-[#004A93]" />
-                Importador Masivo CSV
+                {tr("Importador Masivo CSV", "Bulk CSV Importer")}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Carga lotes validados con trazabilidad obligatoria. Las celdas vacías se conservan
-                como `null` sin inventar datos.
+                {tr(
+                  "Carga lotes validados con trazabilidad obligatoria. Las celdas vacías se conservan como `null` sin inventar datos.",
+                  "Upload validated batches with mandatory traceability. Empty cells remain `null` with zero fabricated data."
+                )}
               </p>
             </div>
             <a
@@ -263,14 +303,16 @@ export function SourcesPage() {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#004A93] hover:bg-slate-100"
             >
               <Download className="h-3.5 w-3.5" />
-              Plantilla CSV
+              {tr("Plantilla CSV", "CSV Template")}
             </a>
           </div>
 
           <div className="mt-4">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#FFD300] px-4 py-2 text-xs font-bold text-[#212844] shadow-xs hover:bg-[#E0A800]">
               <FileSpreadsheet className="h-4 w-4" />
-              {csvLoading ? "Importando CSV..." : "Seleccionar y cargar CSV"}
+              {csvLoading
+                ? tr("Importando CSV...", "Importing CSV...")
+                : tr("Seleccionar y cargar CSV", "Select and Upload CSV")}
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -288,15 +330,18 @@ export function SourcesPage() {
           )}
           {csvResult && (
             <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">
-              <span className="font-bold">Resultado ({csvResult.status}):</span>{" "}
-              {csvResult.records_read} leídas · {csvResult.records_created} creadas ·{" "}
-              {csvResult.records_updated} actualizadas · {csvResult.records_skipped_duplicate} sin
-              cambios.
+              <span className="font-bold">
+                {tr(`Resultado (${csvResult.status}):`, `Result (${csvResult.status}):`)}
+              </span>{" "}
+              {tr(
+                `${csvResult.records_read} leídas · ${csvResult.records_created} creadas · ${csvResult.records_updated} actualizadas · ${csvResult.records_skipped_duplicate} sin cambios.`,
+                `${csvResult.records_read} read · ${csvResult.records_created} created · ${csvResult.records_updated} updated · ${csvResult.records_skipped_duplicate} unchanged.`
+              )}
               {csvResult.errors.length > 0 && (
                 <ul className="mt-1 list-disc pl-4 text-amber-800">
                   {csvResult.errors.slice(0, 3).map((err) => (
                     <li key={err.row_number}>
-                      Fila {err.row_number}: {err.error}
+                      {tr("Fila", "Row")} {err.row_number}: {err.error}
                     </li>
                   ))}
                 </ul>
@@ -312,7 +357,7 @@ export function SourcesPage() {
           <div className="mb-4 flex items-center gap-2">
             <Database className="h-5 w-5 text-[#004A93]" />
             <h2 className="text-base font-bold text-[#212844]">
-              Fuentes Registradas y Gobernanza (ToS)
+              {tr("Fuentes Registradas y Gobernanza (ToS)", "Registered Sources & Governance (ToS)")}
             </h2>
           </div>
           <div className="space-y-3">
@@ -338,12 +383,16 @@ export function SourcesPage() {
                         : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {src.is_enabled_for_automation ? "Automatizable" : "Solo curación/referencia"}
+                    {src.is_enabled_for_automation
+                      ? tr("Automatizable", "Automation Ready")
+                      : tr("Solo curación/referencia", "Curation / Reference Only")}
                   </span>
                 </div>
                 <div className="mt-1.5 text-xs text-slate-500">
-                  Código: <span className="font-mono font-semibold">{src.code}</span> · ToS
-                  revisados: {src.tos_reviewed ? "Sí" : "Pendiente"}
+                  {tr("Código:", "Code:")}{" "}
+                  <span className="font-mono font-semibold">{src.code}</span> ·{" "}
+                  {tr("ToS revisados:", "ToS reviewed:")}{" "}
+                  {src.tos_reviewed ? tr("Sí", "Yes") : tr("Pendiente", "Pending")}
                 </div>
                 {src.notes && <p className="mt-1.5 text-xs text-slate-600">{src.notes}</p>}
               </div>
@@ -358,7 +407,7 @@ export function SourcesPage() {
           <div className="flex items-center gap-2">
             <PlusCircle className="h-5 w-5 text-[#004A93]" />
             <h2 className="text-base font-bold text-[#212844]">
-              Registro Curado Individual (con Trazabilidad)
+              {tr("Registro Curado Individual (con Trazabilidad)", "Single Curated Entry (Traceable)")}
             </h2>
           </div>
 
@@ -367,7 +416,7 @@ export function SourcesPage() {
               required
               value={institutionName}
               onChange={(e) => setInstitutionName(e.target.value)}
-              placeholder="Institución (ej. UNIMINUTO)"
+              placeholder={tr("Institución (ej. UNIMINUTO)", "Institution (e.g. UNIMINUTO)")}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#004A93] focus:bg-white focus:outline-none"
             />
             <div className="flex gap-2">
@@ -385,8 +434,12 @@ export function SourcesPage() {
                 className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#004A93] focus:outline-none"
               >
                 <option value="own">UNIMINUTO</option>
-                <option value="national_competitor">Competidor Nacional</option>
-                <option value="international_reference">Referente Internacional</option>
+                <option value="national_competitor">
+                  {tr("Competidor Nacional", "National Competitor")}
+                </option>
+                <option value="international_reference">
+                  {tr("Referente Internacional", "International Benchmark")}
+                </option>
               </select>
             </div>
           </div>
@@ -396,7 +449,7 @@ export function SourcesPage() {
               required
               value={programName}
               onChange={(e) => setProgramName(e.target.value)}
-              placeholder="Nombre del programa"
+              placeholder={tr("Nombre del programa", "Program name")}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#004A93] focus:bg-white focus:outline-none"
             />
             <select
@@ -415,17 +468,17 @@ export function SourcesPage() {
               onChange={(e) => setModality(e.target.value as Modality | "")}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#004A93] focus:outline-none"
             >
-              <option value="">Modalidad (N/R)</option>
-              <option value="onsite">Presencial</option>
-              <option value="online">Virtual</option>
-              <option value="hybrid">Híbrida</option>
+              <option value="">{tr("Modalidad (N/R)", "Modality (N/R)")}</option>
+              <option value="onsite">{tr("Presencial", "On-site")}</option>
+              <option value="online">{tr("Virtual", "Online")}</option>
+              <option value="hybrid">{tr("Híbrida", "Hybrid")}</option>
               <option value="executive">Executive</option>
             </select>
             <input
               type="number"
               value={durationMonths}
               onChange={(e) => setDurationMonths(e.target.value)}
-              placeholder="Duración (meses)"
+              placeholder={tr("Duración (meses)", "Duration (months)")}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#004A93] focus:bg-white focus:outline-none"
             />
             <div className="flex gap-1">
@@ -433,7 +486,7 @@ export function SourcesPage() {
                 type="number"
                 value={tuitionAmount}
                 onChange={(e) => setTuitionAmount(e.target.value)}
-                placeholder="Matrícula"
+                placeholder={tr("Matrícula", "Tuition")}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#004A93] focus:bg-white focus:outline-none"
               />
               <input
@@ -460,7 +513,7 @@ export function SourcesPage() {
               type="url"
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
-              placeholder="URL exacta de la fuente"
+              placeholder={tr("URL exacta de la fuente", "Exact source URL")}
               className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-[#004A93] focus:bg-white focus:outline-none"
             />
           </div>
@@ -469,7 +522,7 @@ export function SourcesPage() {
             type="submit"
             className="w-full rounded-xl bg-[#004A93] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#00397A]"
           >
-            Guardar Oferta Validada
+            {tr("Guardar Oferta Validada", "Save Validated Offering")}
           </button>
 
           {statusMsg && (
@@ -486,14 +539,14 @@ export function SourcesPage() {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-bold text-[#212844]">
             <Activity className="h-5 w-5 text-[#004A93]" />
-            Historial de Ejecuciones (`ingestion_runs`)
+            {tr("Historial de Ejecuciones (ingestion_runs)", "Execution History (ingestion_runs)")}
           </h2>
           <button
             type="button"
             onClick={loadRuns}
             className="text-xs font-semibold text-[#004A93] hover:underline"
           >
-            Actualizar
+            {tr("Actualizar", "Refresh")}
           </button>
         </div>
 
@@ -501,20 +554,20 @@ export function SourcesPage() {
           <table className="min-w-full divide-y divide-slate-200 text-xs">
             <thead className="bg-slate-50 text-left font-bold uppercase text-slate-500">
               <tr>
-                <th className="px-3 py-2.5">Fuente</th>
-                <th className="px-3 py-2.5">Estado</th>
-                <th className="px-3 py-2.5">Leídas</th>
-                <th className="px-3 py-2.5">Creadas</th>
-                <th className="px-3 py-2.5">Actualizadas</th>
-                <th className="px-3 py-2.5">Omitidas</th>
-                <th className="px-3 py-2.5">Fecha</th>
+                <th className="px-3 py-2.5">{tr("Fuente", "Source")}</th>
+                <th className="px-3 py-2.5">{tr("Estado", "Status")}</th>
+                <th className="px-3 py-2.5">{tr("Leídas", "Read")}</th>
+                <th className="px-3 py-2.5">{tr("Creadas", "Created")}</th>
+                <th className="px-3 py-2.5">{tr("Actualizadas", "Updated")}</th>
+                <th className="px-3 py-2.5">{tr("Omitidas", "Skipped")}</th>
+                <th className="px-3 py-2.5">{tr("Fecha", "Date")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {runs.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-3 py-6 text-center text-slate-400">
-                    Aún no hay ejecuciones registradas.
+                    {tr("Aún no hay ejecuciones registradas.", "No execution runs recorded yet.")}
                   </td>
                 </tr>
               ) : (
@@ -543,7 +596,7 @@ export function SourcesPage() {
                     </td>
                     <td className="px-3 py-2.5 text-slate-500">{run.records_skipped_duplicate}</td>
                     <td className="px-3 py-2.5 text-slate-500">
-                      {new Date(run.started_at).toLocaleString()}
+                      {formatDate(run.started_at, true)}
                     </td>
                   </tr>
                 ))
